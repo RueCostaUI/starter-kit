@@ -23,7 +23,6 @@ A stripped-down, domain-agnostic multi-tenant SaaS and Point-of-Sale (POS) web U
 
 1. Build and install `saas-core-lib` first:
 
-```bash
 git clone [https://github.com/RueCostaUI/saas-core-lib.git](https://github.com/RueCostaUI/saas-core-lib.git)
 cd saas-core-lib
 mvn clean install
@@ -37,33 +36,35 @@ mvn clean package
 3. Deploy target/starter-kit.war to your Jakarta EE 10 server (or run directly from Apache NetBeans
 
 Project Structure
-starter-kit/
-├── .gitignore
-├── pom.xml
+
+```starter-kit/
 ├── README.md
-└── src/
-    └── main/
-        └── webapp/
-            ├── assets/
-            │   ├── css/
-            │   │   └── styles.css
-            │   └── js/
-            │       └── saas-ui.js
-            └── WEB-INF/
-                └── templates/
-                    ├── dashboard.html
-                    ├── admin/
-                    │   └── admin-console.html
-                    ├── auth/
-                    │   ├── login.html
-                    │   └── signup.html
-                    ├── fragments/
-                    │   └── navbar.html
-                    ├── pos/
-                    │   ├── stock-intake.html
-                    │   └── stock-reconciliation.html
-                    └── receipts/
-                        └── thermal-receipt.html
+├── gitignore
+├── pom.xml
+└── src
+    └── main
+        └── webapp
+            └── assets
+                ├── WEB-INF
+                │   └── templates
+                │       ├── admin
+                │       │   └── admin-console.html
+                │       ├── auth
+                │       │   ├── login.html
+                │       │   └── signup.html
+                │       ├── dashboard.html
+                │       ├── fragments
+                │       │   └── navbar.html
+                │       ├── pos
+                │       │   ├── stock-intake.html
+                │       │   └── stock-reconciliation.html
+                │       └── receipts
+                │           └── thermal-receipt.html
+                ├── css
+                │   └── styles.css
+                └── js
+                    └── saas-ui.js
+```
 
 Companion Library
 
