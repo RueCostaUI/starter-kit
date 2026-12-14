@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <nav th:fragment="bootstrapNavbar(variant, pageLabel, showBack, showSuperAdmin, superAdminTab)"
+         class="navbar navbar-expand-lg navbar-dark px-4"
+         th:classappend="${variant == 'primary' ? 'bg-primary shadow-sm' : (variant == 'dark-mb' ? 'bg-dark mb-4' : 'bg-dark')}">
+        <a class="navbar-brand fw-bold" th:href="@{${variant == 'dark-mb' ? '/app/admin' : '/app/dashboard'}}">
+            <i class="fas me-2" th:classappend="${variant == 'dark-mb' ? 'fa-shield-alt text-warning' : (variant == 'primary' ? 'fa-cubes text-white' : 'fa-layer-group text-warning')}"></i>
+            <span th:text="${appName != null ? appName : 'SaaS Starter'}">SaaS Starter</span>
+            <span th:if="${pageLabel != null and !#strings.isEmpty(pageLabel)}" th:text="' - ' + ${pageLabel}"></span>
+        </a>
+        <div class="ms-auto d-flex align-items-center text-white">
+            <span class="me-3" th:text="'Welcome, ' + (${currentUser != null ? currentUser.fullName : 'User'})">Welcome, User</span>
+            <span th:if="${variant == 'dark-role' and currentUser != null}" class="badge bg-warning text-dark me-3" th:text="${currentUser.role}">ROLE</span>
+
+            <a th:if="${showSuperAdmin and currentUser != null and currentUser.role.name() == 'SUPER_ADMIN' and superAdminTab != null}"
+               th:href="@{/app/admin(tab=${superAdminTab})}" class="btn btn-outline-warning btn-sm me-2">
+                <i class="fas fa-shield-alt me-1"></i>Super Admin
+            </a>
+            <a th:if="${showSuperAdmin and currentUser != null and currentUser.role.name() == 'SUPER_ADMIN' and superAdminTab == null}"
+               th:href="@{/app/admin}" class="btn btn-outline-warning btn-sm me-2">
+                <i class="fas fa-shield-alt me-1"></i>Super Admin
+            </a>
+            <a th:if="${showBack == 'back'}" th:href="@{/app/dashboard}" class="btn btn-outline-light btn-sm me-2">
+                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+            </a>
+            <a th:if="${showBack == 'dash'}" th:href="@{/app/dashboard}" class="btn btn-outline-light btn-sm me-2">
+                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+            </a>
+            <a th:href="@{/app/auth/logout}" class="btn btn-outline-light btn-sm">
+                <i class="fas fa-sign-out-alt me-1"></i>Logout
+            </a>
+        </div>
+    </nav>
+</body>
+</html>

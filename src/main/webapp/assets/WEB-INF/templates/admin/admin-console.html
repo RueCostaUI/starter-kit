@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Super Admin Console | SaaS Starter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/assets/css/styles.css}">
+</head>
+<body class="bg-light">
+
+    <div th:replace="~{fragments/navbar :: bootstrapNavbar('dark-mb', 'Super Admin', 'dash', false, null)}"></div>
+
+    <div class="container-fluid px-4">
+        <ul class="nav nav-tabs mb-4" id="adminTabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active fw-bold text-secondary" id="metrics-tab" data-bs-toggle="tab" data-bs-target="#metrics" type="button"><i class="fas fa-chart-pie me-2"></i>Metrics</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold text-secondary" id="transactions-tab" data-bs-toggle="tab" data-bs-target="#transactions" type="button"><i class="fas fa-file-invoice-dollar me-2"></i>Transaction Audit</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold text-secondary" id="inventory-tab" data-bs-toggle="tab" data-bs-target="#inventory" type="button"><i class="fas fa-warehouse me-2"></i>Reconciliation Logs</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold text-secondary" id="branches-tab" data-bs-toggle="tab" data-bs-target="#branches" type="button"><i class="fas fa-building me-2"></i>Branches</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold text-secondary" id="operators-tab" data-bs-toggle="tab" data-bs-target="#operators" type="button"><i class="fas fa-users-cog me-2"></i>Operators</button></li>
+            <li class="nav-item"><button class="nav-link fw-bold text-secondary" id="pricing-tab" data-bs-toggle="tab" data-bs-target="#pricing" type="button"><i class="fas fa-tags me-2"></i>Catalog Pricing</button></li>
+        </ul>
+
+        <div class="tab-content" id="adminTabContent">
+            <!-- 1. METRICS -->
+            <div class="tab-pane fade show active" id="metrics" role="tabpanel">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-bottom d-flex justify-content-between align-items-center py-3">
+                        <h5 class="mb-0 fw-bold text-dark" th:text="${selectedBranchName != null ? selectedBranchName : 'Global Overview'}">Global Overview</h5>
+                        <a th:if="${selectedBranchName != null}" th:href="@{/app/admin(tab='metrics')}" class="btn btn-outline-secondary btn-sm">Back to Global</a>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-4 mb-3">
+                                <div class="card border-0 border-top border-primary border-4 shadow-sm h-100">
+                                    <div class="card-body py-4">
+                                        <h6 class="text-muted fw-bold">Total Units Sold</h6>
+                                        <h3 class="text-primary fw-bold mb-0" th:text="${#numbers.formatDecimal(totalUnits, 1, 2)}">0.00</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card border-0 border-top border-success border-4 shadow-sm h-100">
+                                    <div class="card-body py-4">
+                                        <h6 class="text-muted fw-bold">Total Gross Revenue</h6>
+                                        <h3 class="text-success fw-bold mb-0" th:text="${#numbers.formatDecimal(totalRevenue, 1, 2)}">0.00</h3>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card border-0 border-top border-danger border-4 shadow-sm h-100">
+                                    <div class="card-body py-4">
+                                        <h6 class="text-muted fw-bold">Total Intake Cost</h6>
+                                        <h3 class="text-danger fw-bold mb-0" th:text="${#numbers.formatDecimal(totalIntakeCost, 1, 2)}">0.00</h3>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. TRANSACTION AUDIT -->
+            <div class="tab-pane fade" id="transactions" role="tabpanel">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <form th:action="@{/app/admin}" method="get" class="row g-3 align-items-end">
+                            <input type="hidden" name="tab" value="transactions">
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold text-secondary small mb-1">Branch</label>
+                                <select name="branchId" class="form-select form-select-sm">
+                                    <option value="">-- All Branches --</option>
+                                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}" th:selected="${b.id == selectedBranchId}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-bold text-secondary small mb-1">Operator</label>
+                                <select name="operatorId" class="form-select form-select-sm">
+                                    <option value="">-- All Operators --</option>
+                                    <option th:each="op : ${operators}" th:value="${op.id}" th:text="${op.fullName}" th:selected="${op.id == selectedOperatorId}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-bold text-secondary small mb-1">Type</label>
+                                <select name="transactionType" class="form-select form-select-sm">
+                                    <option value="">-- All --</option>
+                                    <option value="SALE" th:selected="${selectedTxType == 'SALE'}">Sale</option>
+                                    <option value="INTAKE" th:selected="${selectedTxType == 'INTAKE'}">Intake</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-secondary small mb-1">Date Filter</label>
+                                <div class="input-group input-group-sm">
+                                    <select name="dateMode" id="txDateMode" class="form-select" style="max-width: 135px;"
+                                            onchange="SaasUI.toggleAuditFilterModes('txDateMode','txStartLbl','txEndLbl','txEndDate','txAmtMode','txMinAmt','txMaxAmt')">
+                                        <option value="RANGE" th:selected="${selectedDateMode == null or selectedDateMode == 'RANGE'}">Range</option>
+                                        <option value="SPECIFIC" th:selected="${selectedDateMode == 'SPECIFIC'}">Exact Date</option>
+                                    </select>
+                                    <span class="input-group-text" id="txStartLbl">Start</span>
+                                    <input type="date" name="startDate" th:value="${startDate}" class="form-control">
+                                    <span class="input-group-text" id="txEndLbl">End</span>
+                                    <input type="date" name="endDate" id="txEndDate" th:value="${endDate}" class="form-control">
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-bold text-secondary small mb-1">Amount Filter</label>
+                                <div class="input-group input-group-sm">
+                                    <select name="amountMode" id="txAmtMode" class="form-select" style="max-width: 145px;"
+                                            onchange="SaasUI.toggleAuditFilterModes('txDateMode','txStartLbl','txEndLbl','txEndDate','txAmtMode','txMinAmt','txMaxAmt')">
+                                        <option value="RANGE" th:selected="${selectedAmountMode == null or selectedAmountMode == 'RANGE'}">Min / Max</option>
+                                        <option value="EXACT" th:selected="${selectedAmountMode == 'EXACT'}">Exact Amount</option>
+                                    </select>
+                                    <input type="number" step="0.01" name="minAmount" id="txMinAmt" th:value="${minAmount}" placeholder="Min" class="form-control">
+                                    <input type="number" step="0.01" name="maxAmount" id="txMaxAmt" th:value="${maxAmount}" placeholder="Max" class="form-control">
+                                </div>
+                            </div>
+                            <div class="col-md-3 d-flex gap-2">
+                                <button type="submit" class="btn btn-secondary btn-sm flex-grow-1"><i class="fas fa-filter me-1"></i>Filter</button>
+                                <a th:href="@{/app/admin(tab='transactions')}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-undo"></i></a>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="card-body p-0 bg-white rounded">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th class="ps-4">Timestamp</th>
+                                        <th>Tx ID</th>
+                                        <th>Branch</th>
+                                        <th>Operator</th>
+                                        <th>Type / Item</th>
+                                        <th>Quantity</th>
+                                        <th>Total</th>
+                                        <th class="pe-4">Document</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="tx : ${transactions}">
+                                        <td class="ps-4" th:text="${tx.timestamp != null ? #temporals.format(tx.timestamp, 'yyyy-MM-dd HH:mm') : 'N/A'}"></td>
+                                        <td th:text="'#TX-' + ${tx.id}"></td>
+                                        <td class="fw-bold" th:text="${tx.branchName}"></td>
+                                        <td th:text="${tx.operatorName}"></td>
+                                        <td><span class="badge" th:classappend="${tx.type == 'SALE' ? 'bg-success' : 'bg-danger'}" th:text="${tx.type}"></span> <span th:text="${tx.itemCode}"></span></td>
+                                        <td th:text="${#numbers.formatDecimal(tx.quantity, 1, 2)}"></td>
+                                        <td class="fw-bold" th:text="${#numbers.formatDecimal(tx.totalAmount, 1, 2)}"></td>
+                                        <td class="pe-4"><a th:if="${tx.documentPath != null}" th:href="@{/app/transactions/receipt(path=${tx.documentPath})}" target="_blank" class="btn btn-sm btn-outline-secondary"><i class="fas fa-file-pdf"></i> View</a></td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(transactions)}"><td colspan="8" class="text-center py-4 text-muted">No matching transactions.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. RECONCILIATION LOGS -->
+            <div class="tab-pane fade" id="inventory" role="tabpanel">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body bg-white rounded p-4">
+                        <h5 class="fw-bold text-dark mb-3">Shift Reconciliation Audit</h5>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle border">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Branch</th>
+                                        <th>Shift</th>
+                                        <th>Item</th>
+                                        <th>Opening</th>
+                                        <th>Intakes</th>
+                                        <th>Sales</th>
+                                        <th>Closing</th>
+                                        <th>Variance</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="log : ${reconciliationLogs}" th:classappend="${log.critical ? 'table-danger' : ''}">
+                                        <td th:text="${log.logDate}"></td>
+                                        <td class="fw-bold" th:text="${log.branchName}"></td>
+                                        <td th:text="${log.shiftNumber}"></td>
+                                        <td th:text="${log.itemCode}"></td>
+                                        <td th:text="${#numbers.formatDecimal(log.openingStock, 1, 2)}"></td>
+                                        <td th:text="${#numbers.formatDecimal(log.intakes, 1, 2)}"></td>
+                                        <td th:text="${#numbers.formatDecimal(log.sales, 1, 2)}"></td>
+                                        <td class="fw-bold" th:text="${#numbers.formatDecimal(log.closingStock, 1, 2)}"></td>
+                                        <td>
+                                            <span th:text="${#numbers.formatDecimal(log.variance, 1, 2)}"></span>
+                                            <span th:if="${log.critical}" class="badge bg-danger ms-1">CRITICAL</span>
+                                            <span th:unless="${log.critical}" class="badge bg-success ms-1">OK</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. BRANCHES -->
+            <div class="tab-pane fade" id="branches" role="tabpanel">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body bg-white rounded p-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Registered Branches</h5>
+                            <a th:href="@{/app/branches/new}" class="btn btn-primary btn-sm"><i class="fas fa-plus-circle me-1"></i>New Branch</a>
+                        </div>
+                        <table class="table table-hover align-middle border">
+                            <thead class="table-dark">
+                                <tr><th>ID</th><th>Name</th><th>Code</th><th>Address</th><th class="text-end">Actions</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="b : ${branches}">
+                                    <td th:text="${b.id}"></td>
+                                    <td class="fw-bold" th:text="${b.name}"></td>
+                                    <td th:text="${b.code}"></td>
+                                    <td th:text="${b.address}"></td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-sm btn-danger"
+                                                th:data-item-name="${b.name}"
+                                                th:data-delete-url="@{/app/branches/delete/{id}(id=${b.id})}"
+                                                onclick="openConfirmDeleteModal(this)">Delete</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. OPERATORS -->
+            <div class="tab-pane fade" id="operators" role="tabpanel">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body bg-white rounded p-4">
+                        <h5 class="fw-bold mb-3">Branch Operators</h5>
+                        <table class="table table-hover align-middle border">
+                            <thead class="table-dark">
+                                <tr><th>ID</th><th>Name</th><th>Email</th><th>Assigned Branch</th><th class="text-end">Actions</th></tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="op : ${operators}">
+                                    <td th:text="${op.id}"></td>
+                                    <td class="fw-bold" th:text="${op.fullName}"></td>
+                                    <td th:text="${op.email}"></td>
+                                    <td th:text="${op.primaryBranch != null ? op.primaryBranch.name : 'Unassigned'}"></td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-sm btn-danger"
+                                                th:data-item-name="${op.fullName}"
+                                                th:data-delete-url="@{/app/operators/delete/{id}(id=${op.id})}"
+                                                onclick="openConfirmDeleteModal(this)">Remove</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. CATALOG PRICING -->
+            <div class="tab-pane fade" id="pricing" role="tabpanel">
+                <div class="card shadow-sm border-0 mb-4">
+                    <div class="card-body bg-white rounded p-4">
+                        <h5 class="fw-bold mb-3">Update Unit Pricing</h5>
+                        <form th:action="@{/app/admin/pricing/update}" method="post" class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-secondary">Catalog Item</label>
+                                <select name="itemCode" class="form-select" required>
+                                    <option th:each="item : ${catalogItems}" th:value="${item.code}" th:text="${item.name}">Item</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold text-secondary">Unit Price</label>
+                                <input type="number" step="0.01" name="unitPrice" class="form-control" required>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-success w-100 fw-bold">Save Price</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reusable Confirmation Modal -->
+    <div class="modal fade" id="confirmDeleteModal" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-danger">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Removal</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="mb-2">Are you sure you want to archive/remove:</p>
+                    <div class="p-3 bg-light border rounded fw-bold text-dark text-center my-3" id="confirmModalTargetName">Target</div>
+                    <p class="text-muted small mb-0">Historical audit records remain preserved.</p>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <a id="confirmModalProceedBtn" href="#" class="btn btn-danger fw-bold">Confirm</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/assets/js/saas-ui.js}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            SaasUI.restoreBootstrapTabFromUrl('tab');
+            SaasUI.toggleAuditFilterModes('txDateMode', 'txStartLbl', 'txEndLbl', 'txEndDate', 'txAmtMode', 'txMinAmt', 'txMaxAmt');
+        });
+
+        function openConfirmDeleteModal(btn) {
+            document.getElementById('confirmModalTargetName').textContent = btn.getAttribute('data-item-name') || 'this record';
+            document.getElementById('confirmModalProceedBtn').setAttribute('href', btn.getAttribute('data-delete-url'));
+            new bootstrap.Modal(document.getElementById('confirmDeleteModal')).show();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Transaction Receipt</title>
+    <style>
+        body { font-family: 'Courier New', Courier, monospace; width: 300px; margin: 0 auto; padding: 20px; color: #333; }
+        .header { text-align: center; border-bottom: 1px dashed #333; padding-bottom: 10px; margin-bottom: 10px; }
+        .row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 14px; }
+        .total { font-weight: bold; border-top: 1px dashed #333; padding-top: 10px; margin-top: 10px; }
+        .footer { text-align: center; font-size: 12px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h2 th:text="${appName != null ? appName : 'SaaS Starter'}">SaaS Starter</h2>
+        <p th:text="${branch.name}">Branch Name</p>
+        <p th:text="${branch.address}">Address</p>
+    </div>
+
+    <div class="row"><span>Receipt #:</span> <span th:text="'TX-' + ${transaction.id}">TX-000</span></div>
+    <div class="row"><span>Date:</span> <span th:text="${#temporals.format(transaction.timestamp, 'yyyy-MM-dd HH:mm')}">Date</span></div>
+    <div class="row"><span>Operator:</span> <span th:text="${operator.fullName}">Operator Name</span></div>
+
+    <div class="row" style="margin-top: 15px;"><span>Item:</span> <span th:text="${transaction.itemCode}">ITEM-01</span></div>
+    <div class="row"><span>Quantity:</span> <span th:text="${#numbers.formatDecimal(transaction.quantity, 1, 2)}">0.00</span></div>
+
+    <div class="row total">
+        <span>TOTAL:</span>
+        <span th:text="${#numbers.formatDecimal(transaction.totalAmount, 1, 2)}">0.00</span>
+    </div>
+
+    <div class="row" style="margin-top: 8px;">
+        <span>Payment Method:</span>
+        <span th:text="${#strings.replace(transaction.paymentMethod, '_', ' ')}">CASH</span>
+    </div>
+
+    <div class="footer">
+        <p>Thank you for your business!</p>
+    </div>
+</body>
+</html>

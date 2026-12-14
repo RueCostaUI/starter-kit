@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register | SaaS Starter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/assets/css/styles.css}">
+</head>
+<body class="bg-light d-flex align-items-center py-4" style="min-height: 100vh;">
+    <div class="container w-100" style="max-width: 500px;">
+        <div class="text-center mb-4">
+            <i class="fas fa-layer-group fa-3x text-primary mb-3"></i>
+            <h2 class="fw-bold text-dark mb-0" th:text="${appName != null ? appName : 'SaaS Starter'}">SaaS Starter</h2>
+            <p class="text-muted fw-bold text-uppercase small mt-1">Tenant Onboarding Request</p>
+        </div>
+
+        <div th:if="${popupError}" class="alert alert-danger d-flex align-items-center" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i> <span th:text="${popupError}">Error message</span>
+        </div>
+
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <form id="registerForm" th:action="@{/app/auth/register}" method="post">
+                    <div class="mb-3">
+                        <label for="organizationName" class="form-label fw-bold text-secondary">Organization / Company Name</label>
+                        <input type="text" id="organizationName" name="organizationName" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="fullName" class="form-label fw-bold text-secondary">Primary Contact Full Name</label>
+                        <input type="text" id="fullName" name="fullName" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-bold text-secondary">Work Email</label>
+                        <input type="email" id="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="contactNumber" class="form-label fw-bold text-secondary">Contact Number</label>
+                        <input type="text" id="contactNumber" name="contactNumber" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="registrationNumber" class="form-label fw-bold text-secondary">Business Registration # (Optional)</label>
+                        <input type="text" id="registrationNumber" name="registrationNumber" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="taxNumber" class="form-label fw-bold text-secondary">Tax / VAT Number (Optional)</label>
+                        <input type="text" id="taxNumber" name="taxNumber" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="password" class="form-label fw-bold text-secondary">Password</label>
+                        <input type="password" id="password" name="password" class="form-control"
+                               pattern="(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{8,}"
+                               title="Minimum 8 characters, at least 1 uppercase letter, 1 number, and 1 special character" required>
+                        <div class="form-text small">Requires: 8+ chars, 1 Uppercase, 1 Number, 1 Special Character</div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="confirmPassword" class="form-label fw-bold text-secondary">Confirm Password</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" required>
+                        <div id="matchMessage" class="text-danger small mt-1 fw-bold" style="display: none;">Passwords do not match</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-bold mb-3">Submit Registration</button>
+                    <div class="text-center">
+                        <a th:href="@{/app/auth/login}" class="text-decoration-none small">Already registered? Sign In</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const password = document.getElementById("password");
+        const confirmPassword = document.getElementById("confirmPassword");
+        const matchMessage = document.getElementById("matchMessage");
+
+        function validatePasswordMatch() {
+            if (confirmPassword.value === "") {
+                matchMessage.style.display = "none";
+            } else if (password.value !== confirmPassword.value) {
+                matchMessage.style.display = "block";
+                confirmPassword.setCustomValidity("Passwords do not match");
+            } else {
+                matchMessage.style.display = "none";
+                confirmPassword.setCustomValidity("");
+            }
+        }
+
+        password.addEventListener("input", validatePasswordMatch);
+        confirmPassword.addEventListener("input", validatePasswordMatch);
+    </script>
+</body>
+</html>

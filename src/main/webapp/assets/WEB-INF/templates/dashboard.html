@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Dashboard | SaaS Starter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/assets/css/styles.css}">
+</head>
+<body class="bg-light">
+
+    <div th:replace="~{fragments/navbar :: bootstrapNavbar('dark-role', '', 'none', true, null)}"></div>
+
+    <div id="intakeAlert" class="alert alert-success alert-dismissible fade show m-3" role="alert" style="display:none;">
+        <i class="fas fa-check-circle me-2"></i><strong>Success!</strong> Supplier stock intake recorded successfully.
+        <button type="button" class="btn-close" onclick="document.getElementById('intakeAlert').style.display='none'"></button>
+    </div>
+
+    <div id="reconcileAlert" class="alert alert-success alert-dismissible fade show m-3" role="alert" style="display:none;">
+        <i class="fas fa-check-circle me-2"></i><strong>Reconciled!</strong> <span id="reconcileAlertText">Shift stock reconciliation logged successfully.</span>
+        <button type="button" class="btn-close" onclick="document.getElementById('reconcileAlert').style.display='none'"></button>
+    </div>
+
+    <div class="container-fluid py-4">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-md-3 mb-4">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body">
+                        <h5 class="card-title fw-bold text-dark mb-3"><i class="fas fa-bars me-2"></i>Navigation</h5>
+                        <div th:if="${currentUser != null and currentUser.role.name() == 'SUPER_ADMIN'}" class="d-grid gap-2 mb-2">
+                            <a th:href="@{/app/branches/new}" class="btn btn-dark text-white text-start">
+                                <i class="fas fa-plus-circle me-2"></i>Register New Branch
+                            </a>
+                            <a th:href="@{/app/operators}" class="btn btn-dark text-white text-start">
+                                <i class="fas fa-users-cog me-2"></i>Manage Operators
+                            </a>
+                        </div>
+                        <div class="d-grid gap-2">
+                            <a th:href="@{/app/intakes/form}" class="btn btn-warning text-start fw-bold text-dark">
+                                <i class="fas fa-truck me-2"></i>Record Stock Intake
+                            </a>
+                            <a th:href="@{/app/reconciliation/log}" class="btn btn-primary text-start">
+                                <i class="fas fa-clipboard-check me-2"></i>Shift Stock Reconciliation
+                            </a>
+                            <a th:if="${currentUser != null and currentUser.role.name() == 'SUPER_ADMIN'}"
+                               th:href="@{/app/admin(tab='pricing')}"
+                               class="btn btn-success text-white text-start fw-bold">
+                                <i class="fas fa-tags me-2"></i>Update Catalog Pricing
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Pricing Widget -->
+                <div class="card shadow-sm border-0 mt-4">
+                    <div class="card-body">
+                        <h6 class="fw-bold text-muted mb-3"><i class="fas fa-tag me-2"></i>Active Unit Prices (<span th:text="${currencyCode != null ? currencyCode : 'USD'}">USD</span>)</h6>
+                        <ul class="list-group list-group-flush small">
+                            <li th:each="item : ${catalogItems}" class="list-group-item d-flex justify-content-between align-items-center">
+                                <span th:text="${item.name}">Item Name</span>
+                                <span th:if="${item.unitPrice != null}" class="badge bg-success rounded-pill"
+                                      th:text="${#numbers.formatDecimal(item.unitPrice, 1, 2)}">0.00</span>
+                                <span th:unless="${item.unitPrice != null}" class="badge bg-secondary rounded-pill">Not Set</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-md-9">
+                <!-- Super Admin Overview -->
+                <div th:if="${currentUser != null and currentUser.role.name() == 'SUPER_ADMIN'}">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body bg-white rounded">
+                            <h3 class="fw-bold text-dark mb-2"><i class="fas fa-chart-line text-primary me-2"></i>Executive Branch Overview</h3>
+                            <p class="text-muted">Manage active branches, audit logs, and inventory across your organization.</p>
+                            <hr class="my-3">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Branch Name</th>
+                                            <th>Code / Licence</th>
+                                            <th>Location</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="b : ${branches}">
+                                            <td th:text="${b.id}">1</td>
+                                            <td class="fw-bold" th:text="${b.name}">Branch A</td>
+                                            <td th:text="${b.code}">BR-001</td>
+                                            <td th:text="${b.address}">Address</td>
+                                            <td>
+                                                <a th:href="@{/app/branches/manage/{id}(id=${b.id})}" class="btn btn-sm btn-primary me-1"><i class="fas fa-cog"></i> Manage</a>
+                                                <a th:href="@{/app/branches/data/{id}(id=${b.id})}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-chart-bar"></i> Logs</a>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operator POS Station -->
+                <div th:if="${currentUser != null and currentUser.role.name() == 'SITE_OPERATOR'}">
+                    <div class="card shadow-sm border-0 mb-4">
+                        <div class="card-body">
+                            <h3 class="fw-bold text-dark mb-1">
+                                <i class="fas fa-store text-primary me-2"></i>Station: <span th:text="${branch != null ? branch.name : 'Unassigned'}">Primary Branch</span>
+                            </h3>
+                            <p class="text-muted mb-4" th:text="${branch != null ? branch.address : 'N/A'}">Address</p>
+
+                            <div class="row g-4">
+                                <div class="col-md-6">
+                                    <div class="card border bg-light h-100">
+                                        <div class="card-body">
+                                            <h5 class="fw-bold mb-3"><i class="fas fa-cash-register me-2 text-success"></i>Record Sale</h5>
+                                            <div id="stockErrorAlert" class="alert alert-danger alert-dismissible fade show small fw-semibold" role="alert" style="display:none;">
+                                                <i class="fas fa-exclamation-triangle me-2"></i><span id="stockErrorText">Insufficient stock.</span>
+                                                <button type="button" class="btn-close" onclick="document.getElementById('stockErrorAlert').style.display='none'"></button>
+                                            </div>
+
+                                            <form id="recordSaleForm" th:action="@{/app/transactions/sale}" method="post">
+                                                <div class="mb-3 p-2 bg-white border rounded d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <span class="small text-secondary fw-bold d-block">Locked Branch:</span>
+                                                        <span class="fw-bold text-dark" th:text="${currentUser.primaryBranch != null ? currentUser.primaryBranch.name : 'Unassigned'}"></span>
+                                                    </div>
+                                                    <i class="fas fa-lock text-muted"></i>
+                                                    <input type="hidden" name="branchId" th:value="${currentUser.primaryBranch != null ? currentUser.primaryBranch.id : ''}">
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Catalog Item</label>
+                                                    <select name="itemCode" id="itemSelect" class="form-select" required>
+                                                        <option th:each="item : ${catalogItems}"
+                                                                th:value="${item.code}"
+                                                                th:attr="data-price=${item.unitPrice},data-stock=${item.availableStock}"
+                                                                th:text="${item.name + ' (' + #numbers.formatDecimal(item.unitPrice, 1, 2) + ') - ' + #numbers.formatDecimal(item.availableStock, 1, 2) + ' avail.'}">Item</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Payment Method</label>
+                                                    <select name="paymentMethod" class="form-select" required>
+                                                        <option value="CASH">Cash</option>
+                                                        <option value="CREDIT_CARD">Credit Card</option>
+                                                        <option value="DEBIT_CARD">Debit Card</option>
+                                                        <option value="ACCOUNT">Account / Fleet</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Quantity</label>
+                                                    <input type="number" step="0.01" name="quantity" id="qtyInput" class="form-control" placeholder="0.00" required>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label">Unit Price</label>
+                                                    <input type="number" step="0.01" name="unitPrice" id="unitPriceInput" class="form-control bg-white" required readonly>
+                                                </div>
+
+                                                <div class="mb-4 p-3 bg-white border rounded">
+                                                    <h5 class="fw-bold text-dark mb-0 d-flex justify-content-between">
+                                                        <span>Total Amount:</span>
+                                                        <span class="text-success"><span id="displayTotal">0.00</span></span>
+                                                    </h5>
+                                                </div>
+
+                                                <button type="submit" class="btn btn-success w-100">
+                                                    <i class="fas fa-check-circle me-2"></i>Complete Sale &amp; Print Receipt
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <div class="card border bg-light h-100">
+                                        <div class="card-body d-flex flex-column justify-content-between">
+                                            <div>
+                                                <h5 class="fw-bold mb-3"><i class="fas fa-warehouse me-2 text-primary"></i>Inventory &amp; Audits</h5>
+                                                <p class="text-muted small">Log shift closing stock counts, reconcile variances, and review branch transaction history.</p>
+                                            </div>
+                                            <div class="d-grid gap-2 mt-4">
+                                                <a th:if="${branch != null}" th:href="@{/app/branches/data/{id}(id=${branch.id})}" class="btn btn-outline-dark">
+                                                    <i class="fas fa-database me-2"></i>View Branch Stock History
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sale Receipt Modal -->
+    <div id="saleSuccessModal" class="modal" tabindex="-1" style="display:none; position:fixed; top:20%; left:50%; transform:translate(-50%, 0); background:white; padding:20px; border:1px solid #ccc; z-index:1000; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-radius: 8px;">
+        <div class="modal-dialog m-0">
+            <div class="modal-content border-0">
+                <div class="modal-header border-bottom-0">
+                    <h5 class="modal-title text-success fw-bold"><i class="fas fa-check-circle me-2"></i>Transaction Captured</h5>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Quantity:</strong> <span id="modalQty"></span></p>
+                    <p><strong>Total Amount:</strong> <span id="modalAmount"></span></p>
+                    <p><strong>Payment Method:</strong> <span id="modalPaymentMethod"></span></p>
+                </div>
+                <div class="modal-footer border-top-0 d-flex justify-content-between">
+                    <a id="btnViewReceipt" href="#" target="_blank" class="btn btn-primary"><i class="fas fa-file-pdf me-1"></i>View Receipt</a>
+                    <button type="button" class="btn btn-secondary" onclick="document.getElementById('saleSuccessModal').style.display='none'">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/assets/js/saas-ui.js}"></script>
+    <script>
+        const itemSelect = document.getElementById('itemSelect');
+        const unitPriceInput = document.getElementById('unitPriceInput');
+        const qtyInput = document.getElementById('qtyInput');
+
+        function syncSelectedPrice() {
+            if (!itemSelect || itemSelect.selectedIndex < 0) return;
+            const price = itemSelect.options[itemSelect.selectedIndex].getAttribute('data-price') || '0.00';
+            unitPriceInput.value = price;
+            SaasUI.calculateLineTotal('qtyInput', 'unitPriceInput', 'displayTotal');
+        }
+
+        if (itemSelect) {
+            itemSelect.addEventListener('change', syncSelectedPrice);
+            syncSelectedPrice();
+        }
+        if (qtyInput) {
+            qtyInput.addEventListener('input', () => SaasUI.calculateLineTotal('qtyInput', 'unitPriceInput', 'displayTotal'));
+        }
+
+        SaasUI.attachStockGuard('recordSaleForm', 'itemSelect', 'qtyInput', 'stockErrorAlert', 'stockErrorText');
+
+        window.onload = function () {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('saleSuccess')) {
+                document.getElementById('modalQty').innerText = urlParams.get('qty');
+                document.getElementById('modalAmount').innerText = urlParams.get('amount');
+                const pm = urlParams.get('paymentMethod');
+                document.getElementById('modalPaymentMethod').innerText = pm ? pm.replace('_', ' ') : 'Standard';
+                document.getElementById('btnViewReceipt').href = "/starter-kit/app/transactions/receipt?path=" + encodeURIComponent(urlParams.get('receipt') || '');
+                document.getElementById('saleSuccessModal').style.display = 'block';
+            }
+            if (urlParams.has('stockError')) {
+                document.getElementById('stockErrorText').innerText = urlParams.get('stockError');
+                document.getElementById('stockErrorAlert').style.display = 'block';
+            }
+            if (urlParams.has('intakeSuccess')) {
+                document.getElementById('intakeAlert').style.display = 'block';
+            }
+            if (urlParams.has('reconcileSuccess')) {
+                const alertBox = document.getElementById('reconcileAlert');
+                if (urlParams.get('critical') === 'true') {
+                    alertBox.classList.replace('alert-success', 'alert-warning');
+                }
+                alertBox.style.display = 'block';
+            }
+            SaasUI.cleanUrlQueryParams(['saleSuccess', 'intakeSuccess', 'stockError', 'reconcileSuccess']);
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

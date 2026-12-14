@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Record Stock Intake | SaaS Starter</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/assets/css/styles.css}">
+</head>
+<body class="bg-light">
+
+    <div th:replace="~{fragments/navbar :: bootstrapNavbar('dark', 'Stock Intake', 'back', true, null)}"></div>
+
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white py-3 border-bottom">
+                        <h4 class="mb-0 fw-bold text-dark"><i class="fas fa-truck text-warning me-2"></i>Record Supplier Stock Intake</h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-4">Select an existing supplier or add a new vendor inline. Supplier codes are allocated automatically.</p>
+
+                        <form th:action="@{/app/intakes/record}" method="post" enctype="multipart/form-data">
+                            <!-- Role-Locked Branch Scope -->
+                            <div class="mb-4">
+                                <div th:if="${currentUser != null and currentUser.role.name() == 'SITE_OPERATOR'}"
+                                     class="p-3 bg-warning bg-opacity-10 border border-warning rounded d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="small fw-bold text-secondary d-block">Receiving Branch (Locked):</span>
+                                        <span class="fs-5 fw-bold text-dark" th:text="${currentUser.primaryBranch != null ? currentUser.primaryBranch.name : 'Unassigned'}">Primary Branch</span>
+                                    </div>
+                                    <i class="fas fa-lock text-muted fa-2x"></i>
+                                    <input type="hidden" name="branchId" th:value="${currentUser.primaryBranch != null ? currentUser.primaryBranch.id : ''}">
+                                </div>
+
+                                <div th:if="${currentUser != null and currentUser.role.name() == 'SUPER_ADMIN'}">
+                                    <label class="form-label fw-bold text-secondary">Select Receiving Branch (Admin Override)</label>
+                                    <select name="branchId" class="form-select" required>
+                                        <option value="" disabled selected>-- Choose Branch --</option>
+                                        <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.name}">Branch</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Supplier Selection & Auto-Code -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Supplier Name</label>
+                                    <select id="supplierSelect" class="form-select" required>
+                                        <option value="" disabled selected>-- Select Supplier --</option>
+                                        <option th:each="sup : ${existingSuppliers}"
+                                                th:value="${sup.name}"
+                                                th:attr="data-sup-code=${sup.code}"
+                                                th:text="${sup.name + ' (' + sup.code + ')'}">Supplier</option>
+                                        <option value="__ADD_NEW__">+ Add New Supplier...</option>
+                                    </select>
+
+                                    <div id="newSupplierContainer" class="mt-2 d-none">
+                                        <input type="text" id="newSupplierNameInput" placeholder="Enter new supplier name..." class="form-control border-warning">
+                                        <div class="form-text text-warning">Auto-allocates the next sequential supplier code.</div>
+                                    </div>
+                                    <input type="hidden" name="supplierName" id="supNameHidden" required>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Supplier Code (Auto-Allocated)</label>
+                                    <input type="text" name="supplierCode" id="supNumberInput"
+                                           th:attr="data-next-code=${nextSupCode}"
+                                           placeholder="Select or add supplier"
+                                           class="form-control bg-light font-monospace fw-bold" readonly required>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Catalog Item</label>
+                                    <select name="itemCode" class="form-select" required>
+                                        <option th:each="item : ${catalogItems}" th:value="${item.code}" th:text="${item.name}">Item</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Supplier Invoice #</label>
+                                    <input type="text" name="invoiceNumber" class="form-control" required>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Quantity Received</label>
+                                    <input type="number" step="0.01" name="quantity" id="intakeQty" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Unit Cost (Tax Inclusive)</label>
+                                    <input type="number" step="0.01" name="unitCost" id="intakeUnitCost" class="form-control" required>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Subtotal (Tax Exclusive)</label>
+                                    <input type="number" step="0.01" name="subTotal" id="subTotalInput" class="form-control bg-light" readonly required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold text-secondary">Tax Amount (15%)</label>
+                                    <input type="number" step="0.01" name="taxAmount" id="taxAmountInput" class="form-control bg-light" readonly required>
+                                </div>
+                            </div>
+
+                            <div class="p-3 bg-light border rounded d-flex justify-content-between align-items-center mb-3">
+                                <span class="fw-bold text-dark">Total Payable:</span>
+                                <span class="fs-5 fw-bold text-primary" id="totalDisplay">0.00</span>
+                            </div>
+
+                            <div class="mb-4">
+                                <label class="form-label fw-bold text-secondary">Upload Supplier Invoice (PDF/Image)</label>
+                                <input type="file" name="invoiceFile" accept=".pdf,.png,.jpg,.jpeg" class="form-control" required>
+                            </div>
+
+                            <div class="d-flex justify-content-between">
+                                <a th:href="@{/app/dashboard}" class="btn btn-secondary">Cancel</a>
+                                <button type="submit" class="btn btn-warning fw-bold">Record Intake &amp; Update Stock</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:src="@{/assets/js/saas-ui.js}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            SaasUI.initVendorAutoCode('supplierSelect', 'newSupplierContainer', 'newSupplierNameInput', 'supNameHidden', 'supNumberInput');
+
+            const qtyEl = document.getElementById('intakeQty');
+            const costEl = document.getElementById('intakeUnitCost');
+
+            function updateTaxFields() {
+                const res = SaasUI.calculateTaxInclusive(parseFloat(qtyEl.value) || 0, parseFloat(costEl.value) || 0, 0.15);
+                document.getElementById('subTotalInput').value = res.subTotal;
+                document.getElementById('taxAmountInput').value = res.taxAmount;
+                document.getElementById('totalDisplay').innerText = res.total;
+            }
+
+            qtyEl.addEventListener('input', updateTaxFields);
+            costEl.addEventListener('input', updateTaxFields);
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+target/
+*.class
+*.war
+*.ear
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/
+nbproject/private/
